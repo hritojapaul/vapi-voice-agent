@@ -1,0 +1,15 @@
+# Core (required)
+# -- none, uses only Python standard library (sqlite3) for the scheduler --
+
+# Optional: enables true voice mode (mic input + spoken output).
+# Without these, the agent automatically falls back to typed text I/O.
+SpeechRecognition>=3.10
+pyttsx3>=2.90
+pyaudio>=0.2.13      # needed by SpeechRecognition for microphone access
+                     # On Linux you may need: sudo apt-get install portaudio19-dev
+                     # On Mac: brew install portaudio
+                     # On Windows: pip install pipwin && pipwin install pyaudio
+
+# Optional but recommended: much better natural-language date parsing
+# ("next Friday", "in 3 days", "the 5th of August", etc.)
+dateparser>=1.2.0
