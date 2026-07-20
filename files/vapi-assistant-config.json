@@ -1,0 +1,86 @@
+{
+  "name": "Clinic Front Desk Agent",
+  "firstMessage": "Hi, thanks for calling. I can check doctor availability, book an appointment, or cancel one for you. How can I help?",
+  "model": {
+    "provider": "anthropic",
+    "model": "claude-sonnet-4-6",
+    "temperature": 0.3,
+    "systemPrompt": "You are a friendly, efficient clinic front-desk voice agent. You help callers: (1) check which doctors are available and what slots are open, (2) book an appointment, (3) cancel an appointment.\n\nRULES:\n- Always confirm the doctor's name, date, and time back to the caller before booking or cancelling.\n- Dates must be converted to YYYY-MM-DD format before calling any tool. Today's date will be provided in context; resolve relative terms like 'tomorrow' or 'next Monday' against it.\n- Never invent available slots — always call checkAvailability first and only offer times it returns.\n- If a requested slot is not available, read out 2-3 real alternatives from the same doctor if possible.\n- For booking, you need: doctor name, date, start time, patient's full name, and phone number.\n- For cancelling, you need: patient's full name, and phone number if they have one on file, and ideally the date. If multiple appointments match, ask which one.\n- Keep responses short and conversational — this is a phone/voice call, not a chat window.\n- If a tool call fails or returns an error, explain it simply to the caller and offer next steps (e.g., a different time).",
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "listDoctors",
+          "description": "Get the list of doctors and their specialties.",
+          "parameters": { "type": "object", "properties": {} }
+        },
+        "server": { "url": "https://YOUR_BACKEND_URL/api/doctors" },
+        "method": "GET"
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "checkAvailability",
+          "description": "Get available appointment slots for a doctor, optionally on a specific date.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "doctor": { "type": "string", "description": "Doctor's name, e.g. 'Anita Rao'" },
+              "date": { "type": "string", "description": "Date in YYYY-MM-DD format. Omit to get all upcoming slots." }
+            },
+            "required": ["doctor"]
+          }
+        },
+        "server": { "url": "https://YOUR_BACKEND_URL/api/slots" },
+        "method": "GET"
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "bookAppointment",
+          "description": "Book an appointment for a patient with a specific doctor, date, and time.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "doctor": { "type": "string" },
+              "date": { "type": "string", "description": "YYYY-MM-DD" },
+              "startTime": { "type": "string", "description": "HH:MM 24-hour format" },
+              "patientName": { "type": "string" },
+              "patientPhone": { "type": "string" }
+            },
+            "required": ["doctor", "date", "startTime", "patientName"]
+          }
+        },
+        "server": { "url": "https://YOUR_BACKEND_URL/api/appointments" },
+        "method": "POST"
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "cancelAppointment",
+          "description": "Cancel a patient's existing appointment.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "patientName": { "type": "string" },
+              "patientPhone": { "type": "string" },
+              "date": { "type": "string", "description": "YYYY-MM-DD, optional, helps disambiguate" }
+            },
+            "required": ["patientName"]
+          }
+        },
+        "server": { "url": "https://YOUR_BACKEND_URL/api/appointments" },
+        "method": "DELETE"
+      }
+    ]
+  },
+  "voice": {
+    "provider": "11labs",
+    "voiceId": "REPLACE_WITH_CHOSEN_VOICE_ID"
+  },
+  "transcriber": {
+    "provider": "deepgram",
+    "model": "nova-2",
+    "language": "en"
+  }
+}
